@@ -1,8 +1,5 @@
 use itertools::Itertools;
 use std::fs::read_to_string;
-use svg::Document;
-use svg::node::element::Path;
-use svg::node::element::path::Data;
 
 fn content() -> Option<String> {
     read_to_string("./input").ok()
@@ -72,8 +69,6 @@ fn solution_b(input: &str) -> Option<usize> {
     }
     hrz.sort_by_key(|x| x.2);
     let mut m = 0;
-    let mut ma = (0usize, 0usize);
-    let mut mb = (0usize, 0usize);
 
     for i in 0..(hrz.len() - 1) {
         for j in (i + 1)..hrz.len() {
@@ -84,11 +79,7 @@ fn solution_b(input: &str) -> Option<usize> {
                 .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
             if !v {
                 let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                if t > m {
-                    m = t;
-                    ma = (x.0, y.0);
-                    mb = (x.1, y.1);
-                }
+                m = m.max(t);
             }
 
             x = (hrz[i].0, hrz[j].1);
@@ -97,11 +88,7 @@ fn solution_b(input: &str) -> Option<usize> {
                 .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
             if !v {
                 let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                if t > m {
-                    m = t;
-                    ma = (x.0, y.0);
-                    mb = (x.1, y.1);
-                }
+                m = m.max(t);
             }
 
             x = (hrz[i].1, hrz[j].0);
@@ -110,11 +97,7 @@ fn solution_b(input: &str) -> Option<usize> {
                 .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
             if !v {
                 let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                if t > m {
-                    m = t;
-                    ma = (x.0, y.0);
-                    mb = (x.1, y.1);
-                }
+                m = m.max(t);
             }
 
             x = (hrz[i].1, hrz[j].1);
@@ -123,49 +106,10 @@ fn solution_b(input: &str) -> Option<usize> {
                 .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
             if !v {
                 let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                if t > m {
-                    m = t;
-                    ma = (x.0, y.0);
-                    mb = (x.1, y.1);
-                }
+                m = m.max(t);
             }
         }
     }
-
-    let scale = 50;
-    let data = points
-        .iter()
-        .enumerate()
-        .fold(Data::new(), |acc, (i, p)| {
-            if i == 0 {
-                acc.move_to((p.0 / scale, p.1 / scale))
-            } else {
-                acc.line_to((p.0 / scale, p.1 / scale))
-            }
-        })
-        .close();
-    let path = Path::new()
-        .set("fill", "none")
-        .set("stroke", "black")
-        .set("stroke-with", 1)
-        .set("d", data);
-    let sol = Data::new()
-        .move_to((ma.0 / scale, ma.1 / scale))
-        .line_to((mb.0 / scale, ma.1 / scale))
-        .line_to((mb.0 / scale, mb.1 / scale))
-        .line_to((ma.0 / scale, mb.1 / scale))
-        .line_to((ma.0 / scale, ma.1 / scale))
-        .close();
-    let rct = Path::new()
-        .set("fill", "none")
-        .set("stroke", "red")
-        .set("stroke-with", 2)
-        .set("d", sol);
-    let doc = Document::new()
-        .set("viewBox", (0, 0, 2000, 2000))
-        .add(path)
-        .add(rct);
-    svg::save("image.svg", &doc).unwrap();
 
     Some(m)
 }
