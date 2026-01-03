@@ -45,14 +45,9 @@ fn solution_b(input: &str) -> Option<usize> {
         .collect();
 
     let n = points.len();
-    assert!(n > 3);
-    let start = if points[0].0 == points[1].0 {
-        0usize
-    } else {
-        1
-    };
+
     let mut hrz: Vec<(usize, usize, usize)> = Vec::new();
-    for i in (start..n + start).step_by(2) {
+    for i in (0..n).step_by(2) {
         if points[(i + 2) % n].0 < points[(i + 1) % n].0 {
             hrz.push((
                 points[(i + 2) % n].0,
@@ -68,46 +63,26 @@ fn solution_b(input: &str) -> Option<usize> {
         }
     }
     hrz.sort_by_key(|x| x.2);
-    let mut m = 0;
 
+    let cross = |x: (usize, usize), y: (usize, usize)| {
+        if !hrz
+            .iter()
+            .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1))
+        {
+            Some((x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1))
+        } else {
+            None
+        }
+    };
+
+    let mut m = 0;
     for i in 0..(hrz.len() - 1) {
         for j in (i + 1)..hrz.len() {
             let y = (hrz[i].2, hrz[j].2);
-            let mut x = (hrz[i].0, hrz[j].0);
-            let mut v = hrz
-                .iter()
-                .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
-            if !v {
-                let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                m = m.max(t);
-            }
-
-            x = (hrz[i].0, hrz[j].1);
-            v = hrz
-                .iter()
-                .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
-            if !v {
-                let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                m = m.max(t);
-            }
-
-            x = (hrz[i].1, hrz[j].0);
-            v = hrz
-                .iter()
-                .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
-            if !v {
-                let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                m = m.max(t);
-            }
-
-            x = (hrz[i].1, hrz[j].1);
-            v = hrz
-                .iter()
-                .any(|h| h.2 > y.0 && h.2 < y.1 && h.0 < x.0.max(x.1) && h.1 > x.0.min(x.1));
-            if !v {
-                let t = (x.0.abs_diff(x.1) + 1) * (y.0.abs_diff(y.1) + 1);
-                m = m.max(t);
-            }
+            m = cross((hrz[i].0, hrz[j].0), y).map_or(m, |t| t.max(m));
+            m = cross((hrz[i].0, hrz[j].1), y).map_or(m, |t| t.max(m));
+            m = cross((hrz[i].1, hrz[j].0), y).map_or(m, |t| t.max(m));
+            m = cross((hrz[i].1, hrz[j].1), y).map_or(m, |t| t.max(m));
         }
     }
 
