@@ -119,8 +119,8 @@ Before any of them can find a ladder, a particularly large Christmas tree sudden
 
 You go look for a ladder; only *23 stars* to go.
 
-You don't have enough stars to finish decorating the North Pole, though. You need 2 more.
+You have enough stars to .
 
 Although it hasn't changed, you can still [get your puzzle input](12/input).
 
-You can [Shareon [Bluesky](https://bsky.app/intent/compose?text=I%27ve+completed+Part+One+of+%22Christmas+Tree+Farm%22+%2D+Day+12+%2D+Advent+of+Code+2025+%23AdventOfCode+https%3A%2F%2Fadventofcode%2Ecom%2F2025%2Fday%2F12) [Twitter](https://twitter.com/intent/tweet?text=I%27ve+completed+Part+One+of+%22Christmas+Tree+Farm%22+%2D+Day+12+%2D+Advent+of+Code+2025&url=https%3A%2F%2Fadventofcode%2Ecom%2F2025%2Fday%2F12&related=ericwastl&hashtags=AdventOfCode) [Mastodon](javascript:void(0);)] this puzzle.
+You can also [Shareon [Bluesky](https://bsky.app/intent/compose?text=I%27ve+completed+Part+One+of+%22Christmas+Tree+Farm%22+%2D+Day+12+%2D+Advent+of+Code+2025+%23AdventOfCode+https%3A%2F%2Fadventofcode%2Ecom%2F2025%2Fday%2F12) [Twitter](https://twitter.com/intent/tweet?text=I%27ve+completed+Part+One+of+%22Christmas+Tree+Farm%22+%2D+Day+12+%2D+Advent+of+Code+2025&url=https%3A%2F%2Fadventofcode%2Ecom%2F2025%2Fday%2F12&related=ericwastl&hashtags=AdventOfCode) [Mastodon](javascript:void(0);)] this puzzle.
