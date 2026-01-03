@@ -17,6 +17,7 @@ fn sq(a: u64, b: u64) -> usize {
         (b - a) * (b - a)
     }
 }
+
 fn distance(a: &Coord, b: &Coord) -> usize {
     sq(a.0, b.0) + sq(a.1, b.1) + sq(a.2, b.2)
 }

@@ -38,7 +38,6 @@ fn solution_a(input: &str) -> Option<usize> {
                 add.iter().for_each(|p| {
                     acc.insert(*p);
                 });
-                println!("{} {}", acc.len(), count);
             }
             (acc, count)
         })
@@ -76,18 +75,15 @@ fn solution_b(input: &str) -> Option<usize> {
                 );
                 let mut acc = prev.clone();
                 rem.iter().for_each(|p| {
-                    println!("remove {p}");
                     acc.remove(p);
                 });
                 add.iter().for_each(|(p, v)| {
-                    println!("add {p}");
                     if acc.contains_key(p) {
                         acc.get_mut(p).map(|p| *p += *v);
                     } else {
                         acc.insert(*p, *v);
                     }
                 });
-                println!("{:?} => {:?}", prev, acc);
                 acc
             }
         });
