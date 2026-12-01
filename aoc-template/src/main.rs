@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn test_file_reading() {
-        assert_ne!(content().is_none(), true);
+        assert!(!content().is_none());
     }
 
     #[test]
