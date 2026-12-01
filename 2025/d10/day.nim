@@ -16,7 +16,13 @@ iterator dist(num: int, limits: seq[int]): seq[int] {.closure.} =
     return
   var
     m = num
+    mul = 1
     curr: seq[int] = @[]
+
+  for i in 1..9:
+    if mini % i == 0:
+    mul = i
+
   for x in limits:
     curr.add(min(m, x))
     m -= min(m, x)

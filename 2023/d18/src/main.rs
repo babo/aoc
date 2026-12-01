@@ -43,7 +43,7 @@ fn parse_2(line: &str) -> (u8, usize) {
 }
 
 fn solution_c(input: &str, parse: fn(&str) -> (u8, usize)) -> Option<usize> {
-    let simplified: Vec<(u8, usize)> = input
+    let mut simplified: Vec<(u8, usize)> = input
         .lines()
         .map(|x| x.trim())
         .filter(|x| !x.is_empty())
@@ -54,10 +54,17 @@ fn solution_c(input: &str, parse: fn(&str) -> (u8, usize)) -> Option<usize> {
     let fi = *simplified.first().unwrap();
     let la = *simplified.last().unwrap();
     let cw = fi.0 == 0 || la.0 == 0;
+    if !cw {
+        simplified = simplified
+            .iter()
+            .rev()
+            .map(|(d, l)| ((*d + 2) % 4, *l))
+            .collect::<Vec<(u8, usize)>>();
+    }
 
     let result = simplified
         .iter()
-        .fold((0, la.0, 0i64, 0i64), |(acc, d1, x1, y1), (d, ll)| {
+        .fold((0, la.0, 0i64, 0i64), |(acc, _d1, x1, y1), (d, ll)| {
             let l = *ll as i64 * 2;
             let (x2, y2) = match *d {
                 0 => (x1 + l, y1),
@@ -66,65 +73,7 @@ fn solution_c(input: &str, parse: fn(&str) -> (u8, usize)) -> Option<usize> {
                 3 => (x1, y1 - l),
                 _ => unimplemented!("What a dir"),
             };
-            let _delta = match (d1, d) {
-                (0, 1) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (0, 3) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (1, 0) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (1, 2) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (2, 1) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (2, 3) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (3, 0) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                (3, 2) => {
-                    if cw {
-                        (-1, 1)
-                    } else {
-                        (1, -1)
-                    }
-                }
-                _ => unimplemented!("Unknown combination"),
-            };
+
             (acc, *d, x2, y2)
         });
     println!("{:?}", result);
