@@ -4,9 +4,11 @@ fn content() -> Option<String> {
     read_to_string("./input").ok()
 }
 
-fn solve_a(input: Vec<usize>) -> usize {
+fn solve_a(input: &[usize]) -> usize {
     let mut values = [0usize; 1000];
-    input.iter().for_each(|i| values[*i] += 1);
+    for &i in input {
+        values[i] += 1;
+    }
     let abc = (0..1000).fold((0usize, 0usize, 0usize), |(a, b, c), i| {
         let count = values[i];
         if count > values[a] {
@@ -24,14 +26,15 @@ fn solve_a(input: Vec<usize>) -> usize {
     abc.0 * abc.1 * abc.2
 }
 
-fn solve_b(input: Vec<usize>) -> usize {
-    let mut values = [0usize; 1001];
-    values[1000] = 1000;
-    input.iter().for_each(|i| values[*i] += 1);
-    let abc = (0..1000).fold((1000usize, 1000usize, 1000usize), |(a, b, c), i| {
-        if let count = values[i]
-            && count > 0
-        {
+fn solve_b(input: &[usize]) -> usize {
+    let mut values = [0usize; 1000];
+    values[0] = 1000;
+    for &i in input {
+        values[i] += 1;
+    }
+    let abc = (0..1000).fold((0usize, 0usize, 0usize), |(a, b, c), i| {
+        let count = values[i];
+        if count > 0 {
             if count < values[a] {
                 return (i, a, b);
             }
@@ -58,11 +61,11 @@ fn conv(input: &str) -> Vec<usize> {
 }
 
 fn solution_a(input: &str) -> Option<usize> {
-    Some(solve_a(conv(input)))
+    Some(solve_a(&conv(input)))
 }
 
 fn solution_b(input: &str) -> Option<usize> {
-    Some(solve_b(conv(input)))
+    Some(solve_b(&conv(input)))
 }
 
 fn main() {
@@ -85,7 +88,7 @@ mod tests {
 
     #[test]
     fn test_file_reading() {
-        assert_ne!(content().is_none(), true);
+        assert!(!content().is_none());
     }
 
     #[test]
