@@ -1,4 +1,5 @@
 use std::fs::read_to_string;
+use std::time::Instant;
 
 fn content() -> Option<String> {
     read_to_string("./input").ok()
@@ -6,46 +7,64 @@ fn content() -> Option<String> {
 
 fn solution_a(input: &str) -> Option<usize> {
     let n = input.trim().find('\n').unwrap();
+    let bytes = input.trim().as_bytes();
+
     let mut count = 0usize;
-    for w in 1..=n {
-        for x in 0..n - w {
-            for y in 0..n - w {
-                if input.chars().nth(y * (n + 1) + x) == Some('#')
-                    && input.chars().nth(y * (n + 1) + x + w) == Some('#')
-                    && input.chars().nth((y + w) * (n + 1) + x) == Some('#')
-                    && input.chars().nth((y + w) * (n + 1) + x + w) == Some('#')
+    for x in 0..n {
+        for y in 0..n {
+            if bytes[y * (n + 1) + x] != b'#' {
+                continue;
+            }
+            for w in 1..=n - 1 {
+                if x + w >= n || y + w >= n {
+                    break;
+                }
+                if bytes[y * (n + 1) + x + w] == b'#'
+                    && bytes[(y + w) * (n + 1) + x] == b'#'
+                    && bytes[(y + w) * (n + 1) + x + w] == b'#'
                 {
                     count += 1;
                 }
             }
         }
     }
-    println!("count: {count}");
+    //println!("count: {count}");
     Some(count)
 }
 
 fn solution_b(input: &str) -> Option<usize> {
     let n = input.trim().find('\n').unwrap();
+    let bytes = input.trim().as_bytes();
+    let nb = bytes.len();
+
     let mut count = 0usize;
-    for w in 1..=n {
-        for x in 0..n - w {
-            for y in 0..n - w {
-                for s in 0..w {
-                    let a = x + s + (n + 1) * (y);
+
+    for x in 0..=n {
+        for y in 0..=n {
+            for s in 0..=n - x {
+                let a = x + s + (n + 1) * (y);
+                if a >= nb {
+                    break;
+                }
+                if bytes[a] != b'#' {
+                    continue;
+                }
+                for w in 1..=n {
+                    if x + w >= n || y + w >= n || s >= w {
+                        continue;
+                    }
+
                     let b = x + w + (n + 1) * (y + s);
                     let c = x + (n + 1) * (y + w - s);
                     let d = x + w - s + (n + 1) * (y + w);
-                    if input.chars().nth(a) == Some('#')
-                        && input.chars().nth(b) == Some('#')
-                        && input.chars().nth(c) == Some('#')
-                        && input.chars().nth(d) == Some('#')
-                    {
+                    if bytes[b] == b'#' && bytes[c] == b'#' && bytes[d] == b'#' {
                         count += 1;
                     }
                 }
             }
         }
     }
+
     println!("count: {count}");
     Some(count)
 }
@@ -53,11 +72,14 @@ fn solution_b(input: &str) -> Option<usize> {
 fn main() {
     let c = content().unwrap();
 
+    let start = Instant::now();
     let a = solution_a(&c);
     let b = solution_b(&c);
+    let duration = start.elapsed();
 
     println!("Step A: {:?}", a);
     println!("Step B: {:?}", b);
+    println!("Duration: {:?}", duration)
 }
 
 #[cfg(test)]
