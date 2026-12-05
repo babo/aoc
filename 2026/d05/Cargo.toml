@@ -1,0 +1,5 @@
+[package]
+name = "d05"
+version = "0.1.0"
+authors = ["Attila Babo <attila.babo@gmail.com>"]
+edition = "2024"
