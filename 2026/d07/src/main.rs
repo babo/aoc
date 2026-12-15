@@ -2,18 +2,17 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs::read_to_string;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 enum Position {
     At(i32, i32),
     Between(usize, usize),
     Relative(i32, i32, usize),
 }
 
-fn read_instructions(data: &str, look_for: &str) -> (HashMap<usize, Position>, usize) {
-    let mut key_map: HashMap<&str, usize> = HashMap::new();
-    let (done, _) = data.trim().lines().filter(|x| !x.trim().is_empty()).fold(
-        (HashMap::new(), &mut key_map),
-        |(mut accu, keys), line| {
+fn read_instructions(data: &str, look_for: &str) -> (Vec<(usize, Position)>, usize) {
+    let (done, key_map) = data.trim().lines().filter(|x| !x.trim().is_empty()).fold(
+        (Vec::new(), HashMap::new()),
+        |(mut accu, mut keys), line| {
             let mut it = line.split_ascii_whitespace();
             let counter = keys.len();
             let key_s = it.next().unwrap();
@@ -25,7 +24,7 @@ fn read_instructions(data: &str, look_for: &str) -> (HashMap<usize, Position>, u
                 let counter = keys.len();
                 let b: usize = *keys.entry(it.nth(1).unwrap()).or_insert(counter);
                 let val = Position::Between(a, b);
-                accu.insert(key, val);
+                accu.push((key, val));
             } else if line.contains(" from ") {
                 // G is +0,-0 from H
                 let xy = it
@@ -39,8 +38,7 @@ fn read_instructions(data: &str, look_for: &str) -> (HashMap<usize, Position>, u
                     .unwrap();
                 let counter = keys.len();
                 let other: usize = *keys.entry(it.nth(1).unwrap()).or_insert(counter);
-                accu.insert(key, Position::Relative(xy.0, xy.1, other));
-                accu.insert(other, Position::Relative(-xy.0, -xy.1, key));
+                accu.push((key, Position::Relative(xy.0, xy.1, other)));
             } else {
                 // E is at 10379,13888
                 let val = it
@@ -52,33 +50,12 @@ fn read_instructions(data: &str, look_for: &str) -> (HashMap<usize, Position>, u
                         Position::At(x, y)
                     })
                     .unwrap();
-                accu.insert(key, val);
+                accu.push((key, val));
             };
             (accu, keys)
         },
     );
-    /*
-        let archie: HashMap<(usize, usize), HashSet<usize>> =
-            done.iter().fold(HashMap::new(), |mut accu, (k, v)| {
-                if let Position::Between(a, b) = v {
-                    accu.entry((*a, *k)).or_insert(HashSet::new()).insert(*b);
-                    accu.entry((*b, *k)).or_insert(HashSet::new()).insert(*a);
-                }
-                accu
-            });
-        archie.values().filter(|s| s.len() > 1).for_each(|s| {
-            let v = s.iter().collect::<Vec<&usize>>();
-            println!("Duplo: {:?}", v);
-        });
-    */
-    /*
-    key_map
-        .iter()
-        .filter(|(_, k)| !done.contains_key(k))
-        .for_each(|(k, i)| {
-            println!("{k}");
-        });
-        */
+
     println!("Key map: {:?} {}", &key_map.len(), done.len());
     (done, *key_map.get(look_for).unwrap())
 }
@@ -88,8 +65,10 @@ fn content() -> Option<String> {
 }
 
 fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
-    let (inst, main_key) = read_instructions(input, look_for);
-    //println!("{:?}", inst);
+    let (instructions, main_key) = read_instructions(input, look_for);
+
+    let inst: HashMap<usize, Position> = HashMap::from_iter(instructions.iter().copied());
+
     let mut deps: HashMap<usize, HashSet<usize>> =
         inst.iter().fold(HashMap::new(), |mut accu, item| {
             let key = *item.0;
@@ -111,20 +90,15 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
             };
             accu
         });
-    //println!("Deps: {:?}", deps.keys());
     let mut coord = inst.iter().fold(HashMap::new(), |mut accu, item| {
         if let Position::At(x, y) = *item.1 {
             accu.insert(item.0.clone(), (x, y));
         }
         accu
     });
-
-    deps.keys().filter(|k| !inst.contains_key(k)).for_each(|k| {
-        inst.get(k).map(|v| {
-            println!("{k} {:?}", v);
-        });
-        //coord.insert(*k, (0, 0));
-    });
+    //deps.keys().filter(|k| !inst.contains_key(k)).for_each(|k| {
+    //    coord.insert(*k, (0, 0));
+    //});
 
     let mut prev_len = coord.len();
     while !coord.contains_key(&main_key) {
@@ -158,6 +132,7 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
         round.iter().for_each(|(a, b)| {
             deps.get_mut(a).map(|v| v.remove(b));
         });
+
         if coord.len() == prev_len {
             println!("No change");
             break;
@@ -169,28 +144,6 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
         return xy;
     }
 
-    inst.iter().for_each(|(k, v)| {
-        if let Position::Between(a, b) = v {
-            let ka = coord.contains_key(a);
-            let kb = coord.contains_key(b);
-            if ka ^ kb {
-                println!("Hound: {:?}", if ka { (a, b) } else { (b, a) },);
-            }
-        }
-    });
-
-    /*
-    let mut points = coord.values().copied().collect::<Vec<_>>();
-    points.sort_by_key(|xy| xy.1);
-    let mut prev = None;
-    for p in points.iter() {
-        println!("{:?}", p);
-        if prev.is_some() && prev.map(|x: &(i32, i32)| x.1) == Some(p.1) {
-            println!("*****")
-        }
-        prev = Some(p);
-    }
-    */
     None
 }
 
