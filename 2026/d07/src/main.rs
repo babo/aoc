@@ -74,24 +74,27 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
                 accu
             });
 
-    let mut deps: HashMap<usize, HashSet<usize>> =
+    let mut dependencies: HashMap<usize, HashSet<usize>> =
         instructions
             .iter()
             .fold(HashMap::new(), |mut accu, (key, values)| {
                 values.iter().for_each(|value| match *value {
                     Position::At(_, _) => (),
                     Position::Relative(_, _, from) => {
-                        accu.entry(from.clone())
+                        accu.entry(from)
                             .or_insert_with(|| HashSet::new())
                             .insert(*key);
+                        accu.entry(*key)
+                            .or_insert_with(|| HashSet::new())
+                            .insert(from);
                     }
                     Position::Between(a, b) => {
-                        accu.entry(a.clone())
-                            .or_insert_with(|| HashSet::new())
-                            .insert(*key);
-                        accu.entry(b.clone())
-                            .or_insert_with(|| HashSet::new())
-                            .insert(*key);
+                        accu.entry(a).or_insert_with(|| HashSet::new()).insert(*key);
+                        accu.entry(b).or_insert_with(|| HashSet::new()).insert(*key);
+                        accu.entry(a).or_insert_with(|| HashSet::new()).insert(b);
+                        accu.entry(b).or_insert_with(|| HashSet::new()).insert(a);
+                        accu.entry(*key).or_insert_with(|| HashSet::new()).insert(a);
+                        accu.entry(*key).or_insert_with(|| HashSet::new()).insert(b);
                     }
                 });
                 accu
@@ -111,12 +114,12 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
     while !coord.contains_key(&main_key) {
         let ready = coord.keys().map(|x| x.clone()).collect::<HashSet<usize>>();
         let round = ready.iter().fold(HashSet::new(), |mut accu, key| {
-            deps.get_mut(key).map(|v| {
-                v.iter().for_each(|other| {
+            dependencies.get_mut(key).map(|v| {
+                v.iter().filter(|other| *other != key).for_each(|other| {
                     instructions.get(other).map(|values| {
                         values.iter().for_each(|value| match value {
                             Position::Relative(dx, dy, k) => {
-                                if k == key {
+                                if k == key && !ready.contains(other) {
                                     let xy = coord.get(key).unwrap();
                                     coord.insert(*other, (xy.0 + dx, xy.1 + dy));
                                     accu.insert((*key, *other));
@@ -126,11 +129,22 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
                                 if a == key || b == key {
                                     let av = coord.get(a);
                                     let bv = coord.get(b);
-                                    if av.is_some() && bv.is_some() {
+                                    let mv = coord.get(other);
+                                    if av.is_some() && bv.is_some() && mv.is_none() {
                                         let x = av.unwrap().0 + bv.unwrap().0;
                                         let y = av.unwrap().1 + bv.unwrap().1;
                                         coord.insert(*other, (x / 2, y / 2));
                                         accu.insert((*key, *other));
+                                    } else if av.is_none() && bv.is_some() && mv.is_some() {
+                                        let x = 2 * mv.unwrap().0 - bv.unwrap().0;
+                                        let y = 2 * mv.unwrap().1 - bv.unwrap().1;
+                                        coord.insert(*a, (x, y));
+                                        accu.insert((*key, *a));
+                                    } else if av.is_some() && bv.is_none() && mv.is_some() {
+                                        let x = 2 * mv.unwrap().0 - av.unwrap().0;
+                                        let y = 2 * mv.unwrap().1 - av.unwrap().1;
+                                        coord.insert(*b, (x, y));
+                                        accu.insert((*key, *b));
                                     }
                                 }
                             }
@@ -143,7 +157,7 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
         });
 
         round.iter().for_each(|(a, b)| {
-            deps.get_mut(a).map(|v| v.remove(b));
+            dependencies.get_mut(a).map(|v| v.remove(b));
         });
 
         if coord.len() == prev_len {
@@ -152,6 +166,7 @@ fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
         }
         prev_len = coord.len();
     }
+    println!("Found: {}", coord.len());
     let xy = coord.get(&main_key).map(|x| *x);
     if xy.is_some() {
         return xy;
