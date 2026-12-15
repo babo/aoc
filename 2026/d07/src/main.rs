@@ -66,64 +66,77 @@ fn content() -> Option<String> {
 
 fn solution(input: &str, look_for: &str) -> Option<(i32, i32)> {
     let (instructions, main_key) = read_instructions(input, look_for);
-
-    let inst: HashMap<usize, Position> = HashMap::from_iter(instructions.iter().copied());
+    let instructions: HashMap<usize, Vec<Position>> =
+        instructions
+            .iter()
+            .fold(HashMap::new(), |mut accu, (k, v)| {
+                accu.entry(*k).or_insert_with(|| Vec::new()).push(*v);
+                accu
+            });
 
     let mut deps: HashMap<usize, HashSet<usize>> =
-        inst.iter().fold(HashMap::new(), |mut accu, item| {
-            let key = *item.0;
-            match item.1 {
-                Position::At(_, _) => (),
-                Position::Relative(_, _, from) => {
-                    accu.entry(from.clone())
-                        .or_insert_with(|| HashSet::new())
-                        .insert(key);
+        instructions
+            .iter()
+            .fold(HashMap::new(), |mut accu, (key, values)| {
+                values.iter().for_each(|value| match *value {
+                    Position::At(_, _) => (),
+                    Position::Relative(_, _, from) => {
+                        accu.entry(from.clone())
+                            .or_insert_with(|| HashSet::new())
+                            .insert(*key);
+                    }
+                    Position::Between(a, b) => {
+                        accu.entry(a.clone())
+                            .or_insert_with(|| HashSet::new())
+                            .insert(*key);
+                        accu.entry(b.clone())
+                            .or_insert_with(|| HashSet::new())
+                            .insert(*key);
+                    }
+                });
+                accu
+            });
+    let mut coord = instructions
+        .iter()
+        .fold(HashMap::new(), |mut accu, (key, values)| {
+            values.iter().for_each(|value| {
+                if let Position::At(x, y) = value {
+                    accu.insert(*key, (*x, *y));
                 }
-                Position::Between(a, b) => {
-                    accu.entry(a.clone())
-                        .or_insert_with(|| HashSet::new())
-                        .insert(key);
-                    accu.entry(b.clone())
-                        .or_insert_with(|| HashSet::new())
-                        .insert(key);
-                }
-            };
+            });
             accu
         });
-    let mut coord = inst.iter().fold(HashMap::new(), |mut accu, item| {
-        if let Position::At(x, y) = *item.1 {
-            accu.insert(item.0.clone(), (x, y));
-        }
-        accu
-    });
-    //deps.keys().filter(|k| !inst.contains_key(k)).for_each(|k| {
-    //    coord.insert(*k, (0, 0));
-    //});
 
     let mut prev_len = coord.len();
     while !coord.contains_key(&main_key) {
         let ready = coord.keys().map(|x| x.clone()).collect::<HashSet<usize>>();
         let round = ready.iter().fold(HashSet::new(), |mut accu, key| {
             deps.get_mut(key).map(|v| {
-                v.iter().for_each(|other| match inst.get(other).unwrap() {
-                    Position::Relative(dx, dy, k) => {
-                        assert!(k == key, "keys must match");
-                        let xy = coord.get(key).unwrap();
-                        coord.insert(*other, (xy.0 + dx, xy.1 + dy));
-                        accu.insert((*key, *other));
-                    }
-                    Position::Between(a, b) => {
-                        assert!(a == key || b == key, "One of the keys must match");
-                        let av = coord.get(a);
-                        let bv = coord.get(b);
-                        if av.is_some() && bv.is_some() {
-                            let x = av.unwrap().0 + bv.unwrap().0;
-                            let y = av.unwrap().1 + bv.unwrap().1;
-                            coord.insert(*other, (x / 2, y / 2));
-                            accu.insert((*key, *other));
-                        }
-                    }
-                    _ => unreachable!("should not happen"),
+                v.iter().for_each(|other| {
+                    instructions.get(other).map(|values| {
+                        values.iter().for_each(|value| match value {
+                            Position::Relative(dx, dy, k) => {
+                                if k == key {
+                                    let xy = coord.get(key).unwrap();
+                                    coord.insert(*other, (xy.0 + dx, xy.1 + dy));
+                                    accu.insert((*key, *other));
+                                }
+                            }
+                            Position::Between(a, b) => {
+                                if a == key || b == key {
+                                    let av = coord.get(a);
+                                    let bv = coord.get(b);
+                                    if av.is_some() && bv.is_some() {
+                                        let x = av.unwrap().0 + bv.unwrap().0;
+                                        let y = av.unwrap().1 + bv.unwrap().1;
+                                        coord.insert(*other, (x / 2, y / 2));
+                                        accu.insert((*key, *other));
+                                    }
+                                }
+                            }
+                            _ => (),
+                        })
+                    });
                 })
             });
             accu
