@@ -1,4 +1,5 @@
 import re
+import sys
 from collections import defaultdict
 
 with open("./input") as fp:
@@ -37,12 +38,19 @@ def reg2(a, b, line):
         m = re_coord.match(line)
         assert m is not None
         x, y = coord[b]
-        coord[a] = (x + int(m.group(1)), y + int(m.group(2)))
+        coord[a] = (x - int(m.group(1)), y - int(m.group(2)))
     else:
-        print("Nay")
+        assert False, "Nay"
 
 
 def reg3(k, a, b, line):
+    if not line.startswith(k):
+        if line.startswith(a):
+            k, a = a, k
+        elif line.startswith(b):
+            k, b = b, k
+        else:
+            assert False, "Heh?"
     if k not in coord and a in coord and b in coord:
         axy = coord[a]
         bxy = coord[b]
@@ -56,7 +64,7 @@ def reg3(k, a, b, line):
         axy = coord[a]
         coord[b] = (2 * kxy[0] - axy[0], 2 * kxy[1] - axy[1])
     else:
-        print("Yay")
+        assert False, "Yay"
 
 
 def sortier(rules):
@@ -101,7 +109,7 @@ def sortier(rules):
                     seen.add(index)
 
 
-def triple2():
+def main():
     dist = defaultdict(list)
     midp = defaultdict(list)
     known = set()
@@ -129,30 +137,35 @@ def triple2():
                     known.add(k)
                     known.add(a)
                     known.add(b)
-    print(f"Fati: {len(coord)} {len(known)}")
 
-    def resolve(node: str, forbidden: set[str]) -> tuple[int] | None:
+    print(f"midpoint: {len(midp)} move: {len(dist)} known: {len(known)}")
+
+    def resolve(node: str, forbidden: set[str]) -> tuple[int, int] | None:
+        if node in coord:
+            print(node)
         if node in forbidden:
             return coord.get(node, None)
 
         if node in dist:
             if node not in known:
-                for x, index in dist[node]:
-                    if x not in known:
-                        if (c := resolve(x, forbidden.union({node}))) is not None:
-                            coord[x] = c
-                            known.add(x)
+                for other, index in dist[node]:
+                    if other not in known:
+                        if c := resolve(other, forbidden.union({node})):
+                            coord[other] = c
+                            known.add(other)
                         else:
                             continue
                     known.add(node)
-                    reg2(node, x, lines[index])
+                    reg2(node, other, lines[index])
                     print(coord.get(node, "Oy"))
                     break
             if node in known:
-                for x, index in dist[node]:
-                    known.add(x)
-                    reg2(node, x, lines[index])
-                    print(coord.get(x, "Oy"))
+                assert node in coord
+                for other, index in dist[node]:
+                    if other not in known:
+                        known.add(other)
+                        reg2(node, other, lines[index])
+                        print(coord.get(other, "Oy"))
         if node in midp:
             if node not in known:
                 for a, b, index in midp[node]:
@@ -179,14 +192,16 @@ def triple2():
                     if b not in known and (c := resolve(b, forbidden.union({node, a}))):
                         coord[b] = c
                         known.add(b)
-                    if a in known or b in known:
+                    if (a in known) ^ (b in known):
+                        known.add(a)
+                        known.add(b)
                         reg3(node, a, b, lines[index])
         return coord.get(node, None)
 
-    print(resolve("X", set()))
+    node = "X" if len(sys.argv) == 1 else sys.argv[1]
+    print(node, resolve(node, set()))
     print(len(known), len(coord))
-    print()
 
 
 if __name__ == "__main__":
-    triple2()
+    main()
