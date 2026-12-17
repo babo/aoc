@@ -33,14 +33,16 @@ def reg2(a, b, line):
         assert m is not None
         x, y = coord[a]
         coord[b] = (x + int(m.group(1)), y + int(m.group(2)))
-    if a not in coord and b in coord:
+    elif a not in coord and b in coord:
         m = re_coord.match(line)
         assert m is not None
         x, y = coord[b]
         coord[a] = (x + int(m.group(1)), y + int(m.group(2)))
+    else:
+        print("Nay")
 
 
-def reg3(k, a, b):
+def reg3(k, a, b, line):
     if k not in coord and a in coord and b in coord:
         axy = coord[a]
         bxy = coord[b]
@@ -53,6 +55,8 @@ def reg3(k, a, b):
         kxy = coord[k]
         axy = coord[a]
         coord[b] = (2 * kxy[0] - axy[0], 2 * kxy[1] - axy[1])
+    else:
+        print("Yay")
 
 
 def sortier(rules):
@@ -83,17 +87,17 @@ def sortier(rules):
                 if params[1] in coord and params[2] in coord:
                     assert params[0] not in between
                     between[params[0]] = (params[1], params[2])
-                    reg3(*params)
+                    reg3(params[0], params[1], params[2], lines[index])
                     seen.add(index)
                 elif params[0] in coord and params[2] in coord:
                     assert params[1] not in between
                     between[params[1]] = (params[0], params[2])
-                    reg3(*params)
+                    reg3(params[0], params[1], params[2], lines[index])
                     seen.add(index)
                 elif params[0] in coord and params[1] in coord:
                     assert params[2] not in between
                     between[params[2]] = (params[0], params[1])
-                    reg3(*params)
+                    reg3(params[0], params[1], params[2], lines[index])
                     seen.add(index)
 
 
@@ -111,156 +115,77 @@ def triple2():
                 known.add(params[0])
             case 2:
                 a, b = params
-                dist[a].append(b)
-                dist[b].append(a)
+                dist[a].append((b, index))
+                dist[b].append((a, index))
                 if a in coord or b in coord:
                     known.add(a)
                     known.add(b)
             case 3:
                 k, a, b = params
-                midp[k].append((a, b))
-                midp[a].append((k, b))
-                midp[b].append((k, a))
+                midp[k].append((a, b, index))
+                midp[a].append((k, b, index))
+                midp[b].append((k, a, index))
                 if sum([1 for x in params if x in coord]) >= 2:
                     known.add(k)
                     known.add(a)
                     known.add(b)
+    print(f"Fati: {len(coord)} {len(known)}")
 
-    print(f"midpoint: {len(midp)} move: {len(dist)} known: {len(known)}")
-
-    def resolve(node: str, forbidden: set[str]) -> bool:
-        # print(f"* {node}")
-
+    def resolve(node: str, forbidden: set[str]) -> tuple[int] | None:
         if node in forbidden:
-            # print(f"- {node}")
-            return False
+            return coord.get(node, None)
 
         if node in dist:
             if node not in known:
-                for x in dist[node]:
-                    if x not in known and not resolve(x, forbidden.union({node})):
-                        continue
+                for x, index in dist[node]:
+                    if x not in known:
+                        if (c := resolve(x, forbidden.union({node}))) is not None:
+                            coord[x] = c
+                            known.add(x)
+                        else:
+                            continue
                     known.add(node)
-                    known.add(x)
+                    reg2(node, x, lines[index])
+                    print(coord.get(node, "Oy"))
                     break
             if node in known:
-                for x in dist[node]:
+                for x, index in dist[node]:
                     known.add(x)
+                    reg2(node, x, lines[index])
+                    print(coord.get(x, "Oy"))
         if node in midp:
             if node not in known:
-                for a, b in midp[node]:
-                    if a not in known and not resolve(a, forbidden.union({node, b})):
-                        continue
-                    if b not in known and not resolve(b, forbidden.union({node, a})):
-                        continue
-                    known.add(a)
-                    known.add(b)
+                for a, b, index in midp[node]:
+                    if a not in known:
+                        if c := resolve(a, forbidden.union({node, b})):
+                            coord[a] = c
+                            known.add(a)
+                        else:
+                            continue
+                    if b not in known:
+                        if c := resolve(b, forbidden.union({node, a})):
+                            coord[b] = c
+                            known.add(b)
+                        else:
+                            continue
                     known.add(node)
+                    reg3(node, a, b, lines[index])
                     break
-            if node not in known:
-                for a, b in midp[node]:
-                    if a not in known and resolve(a, forbidden.union({node, b})):
+            if node in known:
+                for a, b, index in midp[node]:
+                    if a not in known and (c := resolve(a, forbidden.union({node, b}))):
+                        coord[a] = c
                         known.add(a)
-                    if b not in known and resolve(b, forbidden.union({node, a})):
+                    if b not in known and (c := resolve(b, forbidden.union({node, a}))):
+                        coord[b] = c
                         known.add(b)
-                    known.add(a)
-                    known.add(b)
-        return node in known
+                    if a in known or b in known:
+                        reg3(node, a, b, lines[index])
+        return coord.get(node, None)
 
     print(resolve("X", set()))
     print(len(known), len(coord))
     print()
-
-
-def triple():
-    tk = {}
-    tab = {}
-    move = {}
-    rindex = defaultdict(list)
-
-    rules = get_rules(lines)
-    sortier(rules)
-
-    for index, params in rules.items():
-        match len(params):
-            case 1:
-                reg1(lines[index])
-                rindex[tuple(params)].append(index)
-            case 2:
-                rindex[tuple(params)].append(index)
-                a, b = params
-                move[a] = [b] + move.get(a, [])
-                move[b] = [a] + move.get(b, [])
-                reg2(a, b, lines[index])
-            case 3:
-                rindex[tuple(params)].append(index)
-                k, a, b = params
-                if k in tk:
-                    tk[k].append((a, b))
-                else:
-                    tk[k] = [(a, b)]
-                if a in tab:
-                    tab[a].append(k)
-                else:
-                    tab[a] = [k]
-                if b in tab:
-                    tab[b].append(k)
-                else:
-                    tab[b] = [k]
-                reg3(k, a, b)
-
-    known = set()
-
-    def resolve(node: str, forbidden: set[str]) -> bool:
-        if node in known:
-            return True
-        if node in forbidden:
-            return False
-
-        if node in move:
-            for x in move[node]:
-                if x not in known:
-                    if resolve(x, forbidden.union({node})):
-                        known.add(x)
-                    else:
-                        continue
-                # reg2(node, x)
-                key = (node, x) if (node, x) in rindex else (x, node)
-                for line in rindex[key]:
-                    reg2(key[0], key[1], lines[line])
-                known.add(node)
-                return True
-        if node in tab:
-            for a in tab[node]:
-                if a not in known:
-                    if not resolve(a, forbidden.union({node})):
-                        pass  # known.add(a)
-                    else:
-                        continue
-                # known.add(node)
-                return True
-        if node in tk:
-            for a, b in tk[node]:
-                if a not in known:
-                    if resolve(a, forbidden.union({node, b})):
-                        known.add(a)
-                    else:
-                        continue
-                if b not in known:
-                    if resolve(b, forbidden.union({node, a})):
-                        known.add(b)
-                    else:
-                        continue
-                c1 = len(coord)
-                print(c1)
-                reg3(node, a, b)
-                assert len(coord) > c1
-                known.add(node)
-                return True
-        return False
-
-    print(resolve("X", set()))
-    print(len(coord), len(known), coord.get("X", "almas"))
 
 
 if __name__ == "__main__":
