@@ -63,7 +63,7 @@ def sortier(rules):
         if len(params) == 1:
             seen.add(index)
             reg1(lines[index])
-    last = len(coord)
+    last = 0
     while last < len(coord):
         last = len(coord)
         for index, params in rules.items():
@@ -97,108 +97,79 @@ def sortier(rules):
                     seen.add(index)
 
 
-def main():
-    tk = {}
-    tab = {}
-    move = {}
-
-    rules = get_rules(lines)
-    sortier(rules)
-    print(len(coord))
-
-    for index, params in rules.items():
-        match len(params):
-            case 1:
-                reg1(lines[index])
-            case 2:
-                a, b = params
-                move[a] = [b] + move.get(a, [])
-                move[b] = [a] + move.get(b, [])
-                reg2(a, b, lines[index])
-            case 3:
-                k, a, b = params
-                if k in tk:
-                    tk[k].append((a, b))
-                else:
-                    tk[k] = [(a, b)]
-                if a in tab:
-                    tab[a].append(k)
-                else:
-                    tab[a] = [k]
-                if b in tab:
-                    tab[b].append(k)
-                else:
-                    tab[b] = [k]
-                reg3(k, a, b)
-    print(len(coord))
-
-
 def triple2():
-    midp = defaultdict(list)
-    tab = defaultdict(list)
     dist = defaultdict(list)
+    midp = defaultdict(list)
     known = set()
 
     rules = get_rules(lines)
     sortier(rules)
-    print(len(coord))
 
     for index, params in rules.items():
         match len(params):
+            case 1:
+                known.add(params[0])
             case 2:
                 a, b = params
                 dist[a].append(b)
-                # dist[b].append(a)
+                dist[b].append(a)
+                if a in coord or b in coord:
+                    known.add(a)
+                    known.add(b)
             case 3:
                 k, a, b = params
                 midp[k].append((a, b))
-                tab[a].append(k)
-                tab[b].append(k)
+                midp[a].append((k, b))
+                midp[b].append((k, a))
+                if sum([1 for x in params if x in coord]) >= 2:
+                    known.add(k)
+                    known.add(a)
+                    known.add(b)
 
-    print(f"midpoint: {len(midp)} move: {len(dist)}, tab: {len(tab)}")
+    print(f"midpoint: {len(midp)} move: {len(dist)} known: {len(known)}")
 
     def resolve(node: str, forbidden: set[str]) -> bool:
-        if node in known:
-            return True
+        # print(f"* {node}")
+
         if node in forbidden:
+            # print(f"- {node}")
             return False
 
         if node in dist:
-            for x in dist[node]:
-                if x not in known:
-                    if resolve(x, forbidden.union({node})):
-                        known.add(x)
-                    else:
+            if node not in known:
+                for x in dist[node]:
+                    if x not in known and not resolve(x, forbidden.union({node})):
                         continue
-                known.add(node)
-                return True
-        if node in tab:
-            for a in tab[node]:
-                if a not in known:
-                    if not resolve(a, forbidden.union({node})):
-                        known.add(a)
-                    else:
-                        continue
-                known.add(node)
-                return True
+                    known.add(node)
+                    known.add(x)
+                    break
+            if node in known:
+                for x in dist[node]:
+                    known.add(x)
         if node in midp:
-            for a, b in midp[node]:
-                if a not in known:
-                    if resolve(a, forbidden.union({node, b})):
+            if node not in known:
+                for a, b in midp[node]:
+                    if a not in known and not resolve(a, forbidden.union({node, b})):
+                        continue
+                    if b not in known and not resolve(b, forbidden.union({node, a})):
+                        continue
+                    known.add(a)
+                    known.add(b)
+                    known.add(node)
+                    break
+            if node not in known:
+                for a, b in midp[node]:
+                    if a not in known and resolve(a, forbidden.union({node, b})):
                         known.add(a)
-                    else:
-                        continue
-                if b not in known:
-                    if resolve(b, forbidden.union({node, a})):
+                    if b not in known and resolve(b, forbidden.union({node, a})):
                         known.add(b)
-                    else:
-                        continue
-                known.add(node)
-                return True
-        return False
+                    known.add(a)
+                    known.add(b)
+        return node in known
 
     print(resolve("X", set()))
-    print(len(known))
+    print(len(known), len(coord))
+    print()
 
 
 def triple():
